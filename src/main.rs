@@ -1,13 +1,10 @@
-use thrax::lexer::{Lexer, TokenClass};
+use thrax::lexer::Lexer;
 
 fn main() {
-    let mut lexer = Lexer::new("\"hello\"\"goodbye\"");
+    let lexer = Lexer::new("\"hello\"\"goodbye\"");
 
-    loop {
-        let token = lexer.next_token();
+    for token in lexer {
         println!("{:?}", token);
-    
-        if token.class == TokenClass::Eos { break }
     }
 
 }

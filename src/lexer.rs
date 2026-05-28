@@ -23,6 +23,23 @@ pub struct Lexer<'src> {
     chars: Peekable<CharIndices<'src>>,
     start: usize,
     current: usize,
+    is_done: bool,
+}
+
+impl<'src> Iterator for Lexer<'src> {
+    type Item = Token<'src>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.is_done { return None; }
+
+        let token = self.next_token();
+
+        if token.class == TokenClass::Eos {
+            self.is_done = true;
+        }
+
+        Some(token)
+    }
 }
 
 impl<'src> Lexer<'src> {
@@ -32,10 +49,11 @@ impl<'src> Lexer<'src> {
             chars: source.char_indices().peekable(),
             start: 0,
             current: 0,
+            is_done: false,
         }
     }
 
-    pub fn next_token(&mut self) -> Token<'src> {
+    fn next_token(&mut self) -> Token<'src> {
         self.start = self.current;
 
         if let Some(c) = self.advance() {
@@ -67,7 +85,7 @@ impl<'src> Lexer<'src> {
             None
         }
     }
-
+    
     fn peek(&mut self) -> Option<char> {
         self.chars.peek().map(|&(_, c)| c)
     }
