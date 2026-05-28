@@ -1,7 +1,7 @@
-use thrax::lexer::{Lexer, Token, TokenClass};
+use thrax::lexer::{Lexer, TokenClass};
 
 fn main() {
-    let mut lexer = Lexer::new("\"\"\"\"");
+    let mut lexer = Lexer::new("\"hello\"\"goodbye\"");
 
     loop {
         let token = lexer.next_token();

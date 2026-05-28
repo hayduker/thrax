@@ -1,10 +1,10 @@
 use std::{iter::Peekable, str::CharIndices};
 
 #[derive(Debug, PartialEq)]
-pub enum TokenClass {
+pub enum TokenClass<'src> {
     Eos,
     QuotedString,
-    DoubleQuotedString,
+    DoubleQuotedString(&'src str),
     Descriptor,
     Integer,
     Float,
@@ -14,13 +14,14 @@ pub enum TokenClass {
 }
 
 #[derive(Debug)]
-pub struct Token {
-    pub class: TokenClass,
+pub struct Token<'src> {
+    pub class: TokenClass<'src>,
 }
 
 pub struct Lexer<'src> {
     source: &'src str,
     chars: Peekable<CharIndices<'src>>,
+    start: usize,
     current: usize,
 }
 
@@ -29,11 +30,14 @@ impl<'src> Lexer<'src> {
         Lexer {
             source,
             chars: source.char_indices().peekable(),
+            start: 0,
             current: 0,
         }
     }
 
-    pub fn next_token(&mut self) -> Token {
+    pub fn next_token(&mut self) -> Token<'src> {
+        self.start = self.current;
+
         if let Some(c) = self.advance() {
             match c {
                 '"' => self.lex_double_quoted_string(),
@@ -44,8 +48,14 @@ impl<'src> Lexer<'src> {
         }
     }
 
-    fn lex_double_quoted_string(&mut self) -> Token {
-        Token { class: TokenClass::DoubleQuotedString }
+    fn lex_double_quoted_string(&mut self) -> Token<'src> {
+        while self.peek() != Some('"') { // consume string contents
+            self.advance();
+        }
+        self.advance(); // consume closing "
+
+        let literal = &self.source[self.start+1..self.current-1]; // exclude quotes
+        Token { class: TokenClass::DoubleQuotedString(literal) }
     }
 
     fn advance(&mut self) -> Option<char> {
