@@ -1,9 +1,9 @@
 use thrax::lexer::Lexer;
 
 fn main() {
-    let lexer = Lexer::new("\"hello\"\"goodbye\"");
+    let mut lexer = Lexer::new();
 
-    for token in lexer {
+    for token in lexer.lex("\"hello\"'goodbye'") {
         println!("{:?}", token);
     }
 
