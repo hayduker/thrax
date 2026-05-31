@@ -77,7 +77,8 @@ impl<'src> Lexer<'src> {
         }
         self.advance(); // consume closing quote
 
-        let literal = &self.source[self.start+1..self.current-1]; // exclude quotes
+        let lexeme = self.current_lexeme();
+        let literal = &lexeme[1..lexeme.len()-1]; // exclude quotes
         
         if quote == '"' {
             Token { class: TokenClass::DoubleQuotedString(literal) }
@@ -89,7 +90,7 @@ impl<'src> Lexer<'src> {
     fn lex_number_literal(&mut self) -> Token<'src> {
         while self.peek_is_digit() { self.advance(); }
 
-        if self.peek() == Some('.') { // float
+        if self.peek() == Some('.') {
             self.advance();
 
             if !self.peek_is_digit() {
@@ -106,9 +107,7 @@ impl<'src> Lexer<'src> {
                 )
             };
         }
-        
-        // integer
-        
+                
         let lexeme = self.current_lexeme();
         return Token {
             class: TokenClass::Integer(
@@ -118,7 +117,7 @@ impl<'src> Lexer<'src> {
         };
     }
 
-    fn current_lexeme(&self) -> &str {
+    fn current_lexeme(&self) -> &'src str {
         &self.source[self.start..self.current]
     }
 
