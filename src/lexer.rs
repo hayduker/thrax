@@ -61,6 +61,7 @@ impl<'src> Lexer<'src> {
 
         if let Some(c) = self.advance() {
             match c {
+                ' ' | '\t' | '\r' | '\n' => self.next_token(),
                 '\'' => self.lex_string_literal(c),
                 '"' => self.lex_string_literal(c),
                 '0'..='9' => return self.lex_number_literal(),
