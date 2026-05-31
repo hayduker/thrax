@@ -6,8 +6,8 @@ pub enum TokenClass<'src> {
     QuotedString(&'src str),
     DoubleQuotedString(&'src str),
     Descriptor,
-    Integer,
-    Float,
+    Integer(i64),
+    Float(f64),
     Connector,
     AngleString,
     Keyword,
@@ -61,8 +61,9 @@ impl<'src> Lexer<'src> {
 
         if let Some(c) = self.advance() {
             match c {
-                '\'' => self.lex_string(c),
-                '"' => self.lex_string(c),
+                '\'' => self.lex_string_literal(c),
+                '"' => self.lex_string_literal(c),
+                '0'..='9' => return self.lex_number_literal(),
                 _ => panic!("Can't lex that!"),
             }
         } else {
@@ -70,7 +71,7 @@ impl<'src> Lexer<'src> {
         }
     }
 
-    fn lex_string(&mut self, quote: char) -> Token<'src> {
+    fn lex_string_literal(&mut self, quote: char) -> Token<'src> {
         while self.peek() != Some(quote) { // consume string contents
             self.advance();
         }
@@ -82,6 +83,53 @@ impl<'src> Lexer<'src> {
             Token { class: TokenClass::DoubleQuotedString(literal) }
         } else {
             Token { class: TokenClass::QuotedString(literal) }
+        }
+    }
+
+    fn lex_number_literal(&mut self) -> Token<'src> {
+        while self.peek_is_digit() { self.advance(); }
+
+        if self.peek() == Some('.') { // float
+            self.advance();
+
+            if !self.peek_is_digit() {
+                panic!("require more digits after decimal point for floats");
+            }
+
+            while self.peek_is_digit() { self.advance(); }
+
+            let lexeme = self.current_lexeme();
+            return Token {
+                class: TokenClass::Float(
+                    lexeme.parse()
+                        .expect(format!("failed to parse float from >{}<", lexeme).as_str())
+                )
+            };
+        }
+        
+        // integer
+        
+        let lexeme = self.current_lexeme();
+        return Token {
+            class: TokenClass::Integer(
+                lexeme.parse()
+                    .expect(format!("failed to parse int from >{}<", lexeme).as_str())
+            )
+        };
+    }
+
+    fn current_lexeme(&self) -> &str {
+        &self.source[self.start..self.current]
+    }
+
+    fn peek_is_digit(&mut self) -> bool {
+        self.peek().map_or(false, |c| self.is_digit(c))
+    }
+
+    fn is_digit(&self, c: char) -> bool {
+        match c {
+            '0'..='9' => true,
+            _ => false,
         }
     }
 
