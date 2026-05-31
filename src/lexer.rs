@@ -1,16 +1,18 @@
-use std::{iter::Peekable, str::CharIndices};
+use std::{collections::HashSet, iter::Peekable, str::CharIndices};
 
 #[derive(Debug, PartialEq)]
 pub enum TokenClass<'src> {
     Eos,
     QuotedString(&'src str),
     DoubleQuotedString(&'src str),
-    Descriptor,
+    Descriptor(&'src str),
     Integer(i64),
     Float(f64),
     Connector,
     AngleString,
-    Keyword,
+    Import,
+    As,
+    Export,
 }
 
 #[derive(Debug)]
@@ -65,6 +67,7 @@ impl<'src> Lexer<'src> {
                 '\'' => self.lex_string_literal(c),
                 '"' => self.lex_string_literal(c),
                 '0'..='9' => return self.lex_number_literal(),
+                'a'..='z' | 'A'..='Z' | '_' => return self.lex_descriptor_or_keyword(),
                 _ => panic!("Can't lex that!"),
             }
         } else {
@@ -118,6 +121,19 @@ impl<'src> Lexer<'src> {
         };
     }
 
+    fn lex_descriptor_or_keyword(&mut self) -> Token<'src> {
+        while self.peek().map_or(false, |c| self.is_alpha_numeric(c)) {
+            self.advance();
+        }
+
+        let lexeme = self.current_lexeme();
+
+        let class = self.lookup_keyword(&lexeme)
+            .unwrap_or(TokenClass::Descriptor(lexeme));
+
+        Token { class }
+    }
+
     fn current_lexeme(&self) -> &'src str {
         &self.source[self.start..self.current]
     }
@@ -126,11 +142,22 @@ impl<'src> Lexer<'src> {
         self.peek().map_or(false, |c| self.is_digit(c))
     }
 
+    fn is_alpha(&self, c: char) -> bool {
+        match c {
+            'a'..='z' | 'A'..='Z' | '_' => true,
+            _ => false,
+        }
+    }
+
     fn is_digit(&self, c: char) -> bool {
         match c {
             '0'..='9' => true,
             _ => false,
         }
+    }
+
+    fn is_alpha_numeric(&self, c: char) -> bool {
+        self.is_alpha(c) || self.is_digit(c)
     }
 
     fn advance(&mut self) -> Option<char> {
@@ -145,5 +172,14 @@ impl<'src> Lexer<'src> {
     
     fn peek(&mut self) -> Option<char> {
         self.chars.peek().map(|&(_, c)| c)
+    }
+
+    fn lookup_keyword(&self, descriptor: &'src str) -> Option<TokenClass<'src>> {
+        match descriptor {
+            "import" => Some(TokenClass::Import),
+            "as"     => Some(TokenClass::As),
+            "export" => Some(TokenClass::Export),
+            _        => None,
+        }
     }
 }
