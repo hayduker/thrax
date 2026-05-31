@@ -1,4 +1,4 @@
-use std::{collections::HashSet, iter::Peekable, str::CharIndices};
+use std::{iter::Peekable, str::CharIndices};
 
 #[derive(Debug, PartialEq)]
 pub enum TokenClass<'src> {
@@ -122,7 +122,7 @@ impl<'src> Lexer<'src> {
     }
 
     fn lex_descriptor_or_keyword(&mut self) -> Token<'src> {
-        while self.peek().map_or(false, |c| self.is_alpha_numeric(c)) {
+        while self.peek_is_alphanumeric() {
             self.advance();
         }
 
@@ -139,25 +139,11 @@ impl<'src> Lexer<'src> {
     }
 
     fn peek_is_digit(&mut self) -> bool {
-        self.peek().map_or(false, |c| self.is_digit(c))
+        self.peek().map_or(false, |c| c.is_ascii_digit())
     }
 
-    fn is_alpha(&self, c: char) -> bool {
-        match c {
-            'a'..='z' | 'A'..='Z' | '_' => true,
-            _ => false,
-        }
-    }
-
-    fn is_digit(&self, c: char) -> bool {
-        match c {
-            '0'..='9' => true,
-            _ => false,
-        }
-    }
-
-    fn is_alpha_numeric(&self, c: char) -> bool {
-        self.is_alpha(c) || self.is_digit(c)
+    fn peek_is_alphanumeric(&mut self) -> bool {
+        self.peek().map_or(false, |c| c.is_ascii_alphanumeric() || c == '_')
     }
 
     fn advance(&mut self) -> Option<char> {
