@@ -2,17 +2,52 @@ use std::{iter::Peekable, str::CharIndices};
 
 #[derive(Debug, PartialEq)]
 pub enum TokenClass<'src> {
-    Eos,
+    // Connectors
+    LParen,
+    RParen,
+    Equal,
+    Colon,
+    Semicolon,
+    LSqr,
+    RSqr,
+    LCurly,
+    RCurly,
+    Pipe,
+    Star,
+    Plus,
+    At,
+    Comma,
+    Dot,
+    Question,
+    Dollar,
+    Slash,
+
+    // These aren't treated as connectors in original Thrax compile,
+    // they are used to lex ANGLE_STRING, but I'm confused by this
+    // because IIRC <> is only used to surround floating point weights
+    LAngle,
+    RAngle,
+
+    // Literals
     QuotedString(&'src str),
     DoubleQuotedString(&'src str),
-    Descriptor(&'src str),
     Integer(i64),
     Float(f64),
-    Connector,
-    AngleString,
+
+    // Identifier
+    Descriptor(&'src str),
+
+    // Keywords
     Import,
     As,
     Export,
+    Func,
+    Return,
+    Byte,
+    Utf8,
+
+    // End of source
+    Eos,
 }
 
 #[derive(Debug)]
@@ -64,6 +99,24 @@ impl<'src> Lexer<'src> {
         if let Some(c) = self.advance() {
             match c {
                 ' ' | '\t' | '\r' | '\n' => self.next_token(),
+                '(' => Token { class: TokenClass::LParen },
+                ')' => Token { class: TokenClass::RParen },
+                '=' => Token { class: TokenClass::Equal },
+                ':' => Token { class: TokenClass::Colon },
+                ';' => Token { class: TokenClass::Semicolon },
+                '[' => Token { class: TokenClass::LSqr },
+                ']' => Token { class: TokenClass::RSqr },
+                '{' => Token { class: TokenClass::LCurly },
+                '}' => Token { class: TokenClass::RCurly },
+                '|' => Token { class: TokenClass::Pipe },
+                '*' => Token { class: TokenClass::Star },
+                '+' => Token { class: TokenClass::Plus },
+                '@' => Token { class: TokenClass::At },
+                ',' => Token { class: TokenClass::Comma },
+                '.' => Token { class: TokenClass::Dot },
+                '?' => Token { class: TokenClass::Question },
+                '$' => Token { class: TokenClass::Dollar },
+                '/' => Token { class: TokenClass::Slash },
                 '\'' => self.lex_string_literal(c),
                 '"' => self.lex_string_literal(c),
                 '0'..='9' => return self.lex_number_literal(),
@@ -165,6 +218,11 @@ impl<'src> Lexer<'src> {
             "import" => Some(TokenClass::Import),
             "as"     => Some(TokenClass::As),
             "export" => Some(TokenClass::Export),
+            "func"   => Some(TokenClass::Func),
+            "return" => Some(TokenClass::Return),
+            "byte"   => Some(TokenClass::Byte),
+            "utf8"   => Some(TokenClass::Utf8),
+
             _        => None,
         }
     }
