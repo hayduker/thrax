@@ -15,6 +15,7 @@ pub enum TokenClass<'src> {
     Pipe,
     Star,
     Plus,
+    Minus,
     At,
     Comma,
     Dot,
@@ -50,7 +51,7 @@ pub enum TokenClass<'src> {
     Eos,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct Token<'src> {
     pub class: TokenClass<'src>,
 }
@@ -111,17 +112,21 @@ impl<'src> Lexer<'src> {
                 '|' => Token { class: TokenClass::Pipe },
                 '*' => Token { class: TokenClass::Star },
                 '+' => Token { class: TokenClass::Plus },
+                '-' => Token { class: TokenClass::Minus },
                 '@' => Token { class: TokenClass::At },
                 ',' => Token { class: TokenClass::Comma },
                 '.' => Token { class: TokenClass::Dot },
                 '?' => Token { class: TokenClass::Question },
                 '$' => Token { class: TokenClass::Dollar },
                 '/' => Token { class: TokenClass::Slash },
+                '<' => Token { class: TokenClass::LAngle },
+                '>' => Token { class: TokenClass::RAngle },
                 '\'' => self.lex_string_literal(c),
                 '"' => self.lex_string_literal(c),
-                '0'..='9' => return self.lex_number_literal(),
-                'a'..='z' | 'A'..='Z' | '_' => return self.lex_descriptor_or_keyword(),
-                _ => panic!("Can't lex that!"),
+                '0'..='9' => self.lex_number_literal(),
+                'a'..='z' | 'A'..='Z' | '_' => self.lex_descriptor_or_keyword(),
+                '#' => { self.lex_comment(); self.next_token() },
+                _ => panic!("Can't lex character {}", c),
             }
         } else {
             Token { class: TokenClass::Eos }
@@ -187,6 +192,12 @@ impl<'src> Lexer<'src> {
         Token { class }
     }
 
+    fn lex_comment(&mut self) {
+        while self.peek() != Some('\n') && !self.is_done {
+            self.advance();
+        }
+    }
+
     fn current_lexeme(&self) -> &'src str {
         &self.source[self.start..self.current]
     }
@@ -222,7 +233,6 @@ impl<'src> Lexer<'src> {
             "return" => Some(TokenClass::Return),
             "byte"   => Some(TokenClass::Byte),
             "utf8"   => Some(TokenClass::Utf8),
-
             _        => None,
         }
     }
